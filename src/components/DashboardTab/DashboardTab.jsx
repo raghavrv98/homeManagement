@@ -106,55 +106,79 @@ const DashboardTab = () => {
       selectedYear === "All"
         ? new Date().getFullYear()
         : parseInt(selectedYear, 10);
-    const month = monthIdx !== null ? monthIdx : new Date().getMonth();
 
-    const start = dayjs(new Date(year, month, 1))
-      .startOf("month")
-      .format("YYYY-MM-DD");
-    const end = dayjs(new Date(year, month, 1))
-      .endOf("month")
-      .format("YYYY-MM-DD");
+    let start = "";
+    let end = "";
 
-    navigate(
-      `/dataTables?category=${encodeURIComponent(
-        categoryLabel,
-      )}&startDate=${start}&endDate=${end}`,
-      {
-        state: {
-          category: categoryLabel,
-          startDate: start,
-          endDate: end,
-          from: "/dashboardTab",
-        },
+    if (monthIdx !== null && monthIdx !== undefined) {
+      start = dayjs(new Date(year, monthIdx, 1))
+        .startOf("month")
+        .format("YYYY-MM-DD");
+      end = dayjs(new Date(year, monthIdx, 1))
+        .endOf("month")
+        .format("YYYY-MM-DD");
+    } else if (selectedYear !== "All") {
+      start = dayjs(new Date(year, 0, 1))
+        .startOf("year")
+        .format("YYYY-MM-DD");
+      end = dayjs(new Date(year, 11, 31))
+        .endOf("year")
+        .format("YYYY-MM-DD");
+    }
+
+    const searchParams = new URLSearchParams({
+      category: categoryLabel,
+      ...(start ? { startDate: start } : {}),
+      ...(end ? { endDate: end } : {}),
+    });
+
+    navigate(`/dataTables?${searchParams.toString()}`, {
+      state: {
+        category: categoryLabel,
+        ...(start ? { startDate: start } : {}),
+        ...(end ? { endDate: end } : {}),
+        from: "/dashboardTab",
       },
-    );
+    });
   };
 
-  const handleNavigateToAmishaDataTable = (tab, monthIdx) => {
+  const handleNavigateToAmishaDataTable = (tab, monthIdx = null) => {
     const year =
       selectedYear === "All"
         ? new Date().getFullYear()
         : parseInt(selectedYear, 10);
-    const month =
-      monthIdx !== null && monthIdx !== undefined
-        ? monthIdx
-        : new Date().getMonth();
 
-    const start = dayjs(new Date(year, month, 1))
-      .startOf("month")
-      .format("YYYY-MM-DD");
-    const end = dayjs(new Date(year, month, 1))
-      .endOf("month")
-      .format("YYYY-MM-DD");
+    let start = "";
+    let end = "";
 
-    navigate("/amishaDataTables", {
-      state: {
-        tab,
-        startDate: start,
-        endDate: end,
-        from: "/dashboardTab",
-      },
+    if (monthIdx !== null && monthIdx !== undefined) {
+      start = dayjs(new Date(year, monthIdx, 1))
+        .startOf("month")
+        .format("YYYY-MM-DD");
+      end = dayjs(new Date(year, monthIdx, 1))
+        .endOf("month")
+        .format("YYYY-MM-DD");
+    } else if (selectedYear !== "All") {
+      start = dayjs(new Date(year, 0, 1))
+        .startOf("year")
+        .format("YYYY-MM-DD");
+      end = dayjs(new Date(year, 11, 31))
+        .endOf("year")
+        .format("YYYY-MM-DD");
+    }
+
+    const params = new URLSearchParams({
+      tab,
+      ...(start ? { startDate: start } : {}),
+      ...(end ? { endDate: end } : {}),
+      from: "/dashboardTab",
     });
+
+    window.open(
+      `/amishaDataTables?${params.toString()}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const [apiData, setApiData] = useState([]);
@@ -338,6 +362,12 @@ const DashboardTab = () => {
 
   const totalAmishaRepay =
     yearlyAmishaRepay?.reduce(
+      (sum, item) => sum + (parseFloat(item.cost) || 0),
+      0,
+    ) || 0;
+
+  const totalAmishaGiftCost =
+    yearlyAmishaGiftCost?.reduce(
       (sum, item) => sum + (parseFloat(item.cost) || 0),
       0,
     ) || 0;
@@ -707,7 +737,11 @@ const DashboardTab = () => {
                         Net surplus across Raghav & Amisha
                       </p>
                       <div className="pt-2 mt-2 border-t border-white/10 space-y-1">
-                        <div className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-white/5">
+                        <div
+                          onClick={() => handleNavigateToDataTable("income")}
+                          title="Click to view All Income in Data Table"
+                          className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-white/5 hover:bg-white/15 cursor-pointer transition-colors"
+                        >
                           <span className="text-slate-300 font-medium text-[11px]">
                             Total All Income
                           </span>
@@ -715,12 +749,30 @@ const DashboardTab = () => {
                             {formatINRCurrency(allMoneyIncome)}
                           </span>
                         </div>
-                        <div className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-white/5">
+                        <div
+                          onClick={() => handleNavigateToDataTable("Total")}
+                          title="Click to view All Expenses in Data Table"
+                          className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-white/5 hover:bg-white/15 cursor-pointer transition-colors"
+                        >
                           <span className="text-slate-300 font-medium text-[11px]">
                             Total All Expense
                           </span>
                           <span className="font-extrabold text-rose-400 text-xs">
                             {formatINRCurrency(allMoneyExpense)}
+                          </span>
+                        </div>
+                        <div
+                          onClick={() =>
+                            handleNavigateToAmishaDataTable("Gift Cost")
+                          }
+                          title="Click to view Amisha Gift Cost in Amisha Data Table"
+                          className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-white/5 hover:bg-white/15 cursor-pointer transition-colors"
+                        >
+                          <span className="text-slate-300 font-medium text-[11px]">
+                            Total Gift Cost (Amisha)
+                          </span>
+                          <span className="font-extrabold text-pink-400 text-xs">
+                            {formatINRCurrency(totalAmishaGiftCost)}
                           </span>
                         </div>
                       </div>
@@ -737,7 +789,11 @@ const DashboardTab = () => {
                     </div>
 
                     {/* Amisha Total Income Card */}
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-purple-600 shadow-2xs shrink-0 flex flex-col justify-between">
+                    <div
+                      onClick={() => handleNavigateToAmishaDataTable("Income")}
+                      title="Click to view Amisha Income in Amisha Data Table"
+                      className="bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-purple-600 shadow-2xs shrink-0 flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] transition-all"
+                    >
                       <div>
                         <div className="flex justify-between items-center mb-0.5">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700">
@@ -758,7 +814,11 @@ const DashboardTab = () => {
                     </div>
 
                     {/* Amisha Total Repay Card */}
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-fuchsia-600 shadow-2xs shrink-0 flex flex-col justify-between">
+                    <div
+                      onClick={() => handleNavigateToAmishaDataTable("Repay")}
+                      title="Click to view Amisha Repay in Amisha Data Table"
+                      className="bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-fuchsia-600 shadow-2xs shrink-0 flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] transition-all"
+                    >
                       <div>
                         <div className="flex justify-between items-center mb-0.5">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-fuchsia-700">
@@ -774,6 +834,33 @@ const DashboardTab = () => {
                         <span>Amisha Repay entries</span>
                         <span className="font-bold text-slate-700">
                           {yearlyAmishaRepay?.length || 0} entries
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Amisha Total Gift Cost Card */}
+                    <div
+                      onClick={() =>
+                        handleNavigateToAmishaDataTable("Gift Cost")
+                      }
+                      title="Click to view Amisha Gift Cost in Amisha Data Table"
+                      className="bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-pink-500 shadow-2xs shrink-0 flex flex-col justify-between cursor-pointer hover:shadow-md transition-all"
+                    >
+                      <div>
+                        <div className="flex justify-between items-center mb-0.5">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-pink-700">
+                            Amisha Total Gift Cost
+                          </span>
+                          <span className="w-2 h-2 rounded-full bg-pink-500"></span>
+                        </div>
+                        <div className="text-xl sm:text-2xl font-black text-pink-600 tracking-tight">
+                          {formatINRCurrency(totalAmishaGiftCost)}
+                        </div>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500">
+                        <span>Amisha Gift Cost entries</span>
+                        <span className="font-bold text-slate-700">
+                          {yearlyAmishaGiftCost?.length || 0} entries
                         </span>
                       </div>
                     </div>
@@ -799,7 +886,9 @@ const DashboardTab = () => {
 
                   return (
                     <div
-                      className={`p-3.5 rounded-2xl border shadow-2xs transition-all flex flex-col justify-between ${
+                      onClick={() => handleNavigateToDataTable("Total")}
+                      title="Click to view Total Transactions in Data Table"
+                      className={`p-3.5 rounded-2xl border shadow-2xs transition-all flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] active:scale-[0.99] group ${
                         showAmishaData ? "shrink-0" : "flex-1"
                       } ${
                         profit >= 0
@@ -808,7 +897,7 @@ const DashboardTab = () => {
                       }`}
                     >
                       <div className="flex justify-between items-center">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-slate-800 transition-colors">
                           Net Annual Savings (Raghav)
                         </span>
                         <span
@@ -839,13 +928,15 @@ const DashboardTab = () => {
                 {/* Total Income Card */}
                 {summaryData[0] && (
                   <div
-                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-blue-600 shadow-2xs flex flex-col justify-between ${
+                    onClick={() => handleNavigateToDataTable("income")}
+                    title="Click to view Income in Data Table"
+                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-blue-600 shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all group ${
                       showAmishaData ? "shrink-0" : "flex-1"
                     }`}
                   >
                     <div>
                       <div className="flex justify-between items-center mb-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-blue-700 transition-colors">
                           {summaryData[0].label}
                         </span>
                         <span className="w-2 h-2 rounded-full bg-blue-600"></span>
@@ -859,7 +950,12 @@ const DashboardTab = () => {
                         {summaryData[0].subCat.map((sub, sIdx) => (
                           <div
                             key={sIdx}
-                            className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-slate-50"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleNavigateToDataTable("income");
+                            }}
+                            title={`Click to view ${sub.label} in Data Table`}
+                            className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-slate-50 hover:bg-blue-50/80 transition-colors cursor-pointer"
                           >
                             <span className="text-slate-600 font-medium truncate text-[11px]">
                               {sub.label}
@@ -877,13 +973,15 @@ const DashboardTab = () => {
                 {/* Total Expense Card */}
                 {summaryData[1] && (
                   <div
-                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-rose-600 shadow-2xs flex flex-col justify-between ${
+                    onClick={() => handleNavigateToDataTable("Total")}
+                    title="Click to view All Expenses in Data Table"
+                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-rose-600 shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all group ${
                       showAmishaData ? "shrink-0" : "flex-1"
                     }`}
                   >
                     <div>
                       <div className="flex justify-between items-center mb-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-rose-700 transition-colors">
                           {summaryData[1].label}
                         </span>
                         <span className="w-2 h-2 rounded-full bg-rose-600"></span>
@@ -897,7 +995,12 @@ const DashboardTab = () => {
                         {summaryData[1].subCat.map((sub, sIdx) => (
                           <div
                             key={sIdx}
-                            className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-slate-50"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleNavigateToDataTable("Total");
+                            }}
+                            title={`Click to view ${sub.label} in Data Table`}
+                            className="flex justify-between items-center text-xs py-1 px-2 rounded-lg bg-slate-50 hover:bg-rose-50/80 transition-colors cursor-pointer"
                           >
                             <span className="text-slate-600 font-medium truncate text-[11px]">
                               {sub.label}
@@ -915,13 +1018,15 @@ const DashboardTab = () => {
                 {/* Total Investment Card */}
                 {summaryData[2] && (
                   <div
-                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 shadow-2xs flex flex-col justify-between ${
+                    onClick={() => handleNavigateToDataTable("investment")}
+                    title="Click to view Investments in Data Table"
+                    className={`bg-white p-3.5 rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 shadow-2xs flex flex-col justify-between cursor-pointer hover:shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all group ${
                       showAmishaData ? "shrink-0" : "flex-[1.2]"
                     }`}
                   >
                     <div>
                       <div className="flex justify-between items-center mb-0.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 group-hover:text-amber-700 transition-colors">
                           {summaryData[2].label}
                         </span>
                         <span className="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -935,7 +1040,12 @@ const DashboardTab = () => {
                         {summaryData[2].subCat.map((sub, sIdx) => (
                           <div
                             key={sIdx}
-                            className="p-1.5 rounded-lg bg-slate-50 text-xs flex flex-col justify-between"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleNavigateToDataTable("investment");
+                            }}
+                            title={`Click to view ${sub.label} investments in Data Table`}
+                            className="p-1.5 rounded-lg bg-slate-50 hover:bg-amber-50/80 text-xs flex flex-col justify-between cursor-pointer transition-colors"
                           >
                             <span
                               className="text-[10px] font-semibold text-slate-500 truncate"
@@ -987,79 +1097,6 @@ const DashboardTab = () => {
                           Raghav & Amisha
                         </p>
                       </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0">
-                        {/* Total All Income */}
-                        <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 min-w-[170px]">
-                          <span className="text-[10px] uppercase font-bold text-emerald-300 tracking-wider block">
-                            Total All Income
-                          </span>
-                          <div className="text-base sm:text-lg font-black text-emerald-400 mt-0.5">
-                            {formatINRCurrency(allMoneyIncome)}
-                          </div>
-                          <div className="text-[10px] text-slate-300 mt-0.5 flex items-center gap-1">
-                            <span>
-                              Raghav: {formatINRCurrency(raghavTotalIncome)}
-                            </span>
-                            <span>+</span>
-                            <span>
-                              Amisha: {formatINRCurrency(totalAmishaIncome)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Total All Expense */}
-                        <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 min-w-[170px]">
-                          <span className="text-[10px] uppercase font-bold text-rose-300 tracking-wider block">
-                            Total All Expense
-                          </span>
-                          <div className="text-base sm:text-lg font-black text-rose-400 mt-0.5">
-                            {formatINRCurrency(allMoneyExpense)}
-                          </div>
-                          <div className="text-[10px] text-slate-300 mt-0.5 flex items-center gap-1">
-                            <span>
-                              Raghav: {formatINRCurrency(raghavTotalExpense)}
-                            </span>
-                            <span>+</span>
-                            <span>
-                              Amisha: {formatINRCurrency(totalAmishaRepay)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Combined Net Surplus */}
-                        <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 min-w-[170px]">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] uppercase font-bold text-indigo-200 tracking-wider block">
-                              Combined Net
-                            </span>
-                            <span
-                              className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
-                                allMoneyProfit >= 0
-                                  ? "bg-emerald-500/20 text-emerald-300"
-                                  : "bg-rose-500/20 text-rose-300"
-                              }`}
-                            >
-                              {allMoneyProfit >= 0
-                                ? `+${allMoneySavingsRate}%`
-                                : "Deficit"}
-                            </span>
-                          </div>
-                          <div
-                            className={`text-base sm:text-lg font-black mt-0.5 ${
-                              allMoneyProfit >= 0
-                                ? "text-emerald-400"
-                                : "text-rose-400"
-                            }`}
-                          >
-                            {allMoneyProfit >= 0 ? "+" : ""}
-                            {formatINRCurrency(allMoneyProfit)}
-                          </div>
-                          <div className="text-[10px] text-slate-300 mt-0.5">
-                            All Funds Surplus / Savings
-                          </div>
-                        </div>
-                      </div>
                     </div>
                   </section>
                 )}
@@ -1109,12 +1146,23 @@ const DashboardTab = () => {
                               {month?.month}
                             </span>
                             <span
+                              onClick={(e) => {
+                                if (calcs.hasData) {
+                                  e.stopPropagation();
+                                  handleNavigateToDataTable("Total", index);
+                                }
+                              }}
+                              title={
+                                calcs.hasData
+                                  ? `Click to view Net for ${month?.month} in Data Table`
+                                  : undefined
+                              }
                               className={`px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap border shrink-0 ${
                                 !calcs.hasData
                                   ? "bg-slate-100 text-slate-500 border-slate-200"
                                   : calcs.profit >= 0
-                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/70"
-                                    : "bg-rose-50 text-rose-700 border-rose-200/70"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/70 cursor-pointer hover:bg-emerald-100 transition-colors"
+                                    : "bg-rose-50 text-rose-700 border-rose-200/70 cursor-pointer hover:bg-rose-100 transition-colors"
                               }`}
                             >
                               {!calcs.hasData
@@ -1126,8 +1174,15 @@ const DashboardTab = () => {
                           {/* Primary Metrics: Income vs Expense Side-by-Side */}
                           <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                             <div className="grid grid-cols-2 gap-2">
-                              <div className="min-w-0">
-                                <span className="text-[10px] font-semibold text-slate-500 block">
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleNavigateToDataTable("income", index);
+                                }}
+                                title={`Click to view Income for ${month?.month} in Data Table`}
+                                className="min-w-0 cursor-pointer group/item hover:opacity-80 transition-opacity"
+                              >
+                                <span className="text-[10px] font-semibold text-slate-500 block group-hover/item:text-blue-700">
                                   Income
                                 </span>
                                 <span
@@ -1137,8 +1192,15 @@ const DashboardTab = () => {
                                   {formatINRCurrency(calcs.income)}
                                 </span>
                               </div>
-                              <div className="min-w-0">
-                                <span className="text-[10px] font-semibold text-slate-500 block">
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleNavigateToDataTable("Total", index);
+                                }}
+                                title={`Click to view Expense for ${month?.month} in Data Table`}
+                                className="min-w-0 cursor-pointer group/item hover:opacity-80 transition-opacity"
+                              >
+                                <span className="text-[10px] font-semibold text-slate-500 block group-hover/item:text-rose-700">
                                   Expense
                                 </span>
                                 <span
@@ -1231,37 +1293,46 @@ const DashboardTab = () => {
                             </div>
 
                             {/* Amisha Gift Cost Row – always visible, clickable */}
-                            {showAmishaData &&
-                              (() => {
-                                const gift =
-                                  getMonthAmishaCalculations(index).giftCost;
-                                return gift > 0 ? (
-                                  <div
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleNavigateToAmishaDataTable(
-                                        "Gift Cost",
-                                        index,
-                                      );
-                                    }}
-                                    title={`Click to view Amisha Gift Cost for ${month?.month} in Amisha Data Table`}
-                                    className="flex justify-between items-center px-1.5 py-1 rounded-lg bg-pink-50/80 border border-pink-100/80 cursor-pointer hover:bg-pink-100 transition-colors"
-                                  >
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />
-                                      <span className="font-medium text-pink-700 text-[11px]">
-                                        Gift (Amisha)
-                                      </span>
-                                    </div>
-                                    <span className="font-bold text-pink-800 text-[11px]">
-                                      {formatINRCurrency(gift)}
+                            {(() => {
+                              const gift =
+                                getMonthAmishaCalculations(index).giftCost;
+                              return gift > 0 ? (
+                                <div
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleNavigateToAmishaDataTable(
+                                      "Gift Cost",
+                                      index,
+                                    );
+                                  }}
+                                  title={`Click to view Amisha Gift Cost for ${month?.month} in Amisha Data Table`}
+                                  className="flex justify-between items-center px-1.5 py-1 rounded-lg bg-pink-50/80 border border-pink-100/80 cursor-pointer hover:bg-pink-100 transition-colors"
+                                >
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-pink-500" />
+                                    <span className="font-medium text-pink-700 text-[11px]">
+                                      Gift (Amisha)
                                     </span>
                                   </div>
-                                ) : null;
-                              })()}
+                                  <span className="font-bold text-pink-800 text-[11px]">
+                                    {formatINRCurrency(gift)}
+                                  </span>
+                                </div>
+                              ) : null;
+                            })()}
 
                             {showAmishaData && (
-                              <div className="flex justify-between items-center px-1.5 py-0.5 rounded-lg bg-purple-50/70 border border-purple-100/70 text-[10px]">
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleNavigateToAmishaDataTable(
+                                    "Income",
+                                    index,
+                                  );
+                                }}
+                                title={`Click to view Amisha details for ${month?.month} in Amisha Data Table`}
+                                className="flex justify-between items-center px-1.5 py-0.5 rounded-lg bg-purple-50/70 border border-purple-100/70 text-[10px] cursor-pointer hover:bg-purple-100 transition-colors"
+                              >
                                 <div className="flex items-center gap-1.5">
                                   <span className="w-1.5 h-1.5 rounded-full bg-purple-600" />
                                   <span className="font-semibold text-purple-800 text-[11px]">
@@ -1334,7 +1405,16 @@ const DashboardTab = () => {
                       {/* Net Status Badge */}
                       <div className="flex items-center gap-2">
                         {showAmishaData && (
-                          <div className="px-3 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 flex items-center gap-2 hidden sm:flex">
+                          <div
+                            onClick={() =>
+                              handleNavigateToDataTable(
+                                "Total",
+                                selectedMonthIndex,
+                              )
+                            }
+                            title={`Click to view Net details for ${monthName} in Data Table`}
+                            className="px-3 py-1.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 flex items-center gap-2 hidden sm:flex cursor-pointer hover:bg-purple-100 transition-all hover:shadow-2xs"
+                          >
                             <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">
                               Combined Month Net:
                             </span>
@@ -1356,10 +1436,17 @@ const DashboardTab = () => {
                           </div>
                         )}
                         <div
-                          className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-2 ${
+                          onClick={() =>
+                            handleNavigateToDataTable(
+                              "Total",
+                              selectedMonthIndex,
+                            )
+                          }
+                          title={`Click to view Raghav Net details for ${monthName} in Data Table`}
+                          className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-2 cursor-pointer transition-all hover:shadow-2xs ${
                             monthCalcs.profit >= 0
-                              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                              : "bg-rose-50 border-rose-200 text-rose-800"
+                              ? "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                              : "bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100"
                           }`}
                         >
                           <span className="text-[10px] font-bold uppercase tracking-wider">
@@ -1421,7 +1508,16 @@ const DashboardTab = () => {
 
                         {showAmishaData && (
                           <>
-                            <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-2 flex flex-col justify-center border-l-6 border-l-purple-600 transition-all hover:shadow-md">
+                            <div
+                              onClick={() =>
+                                handleNavigateToAmishaDataTable(
+                                  "Income",
+                                  selectedMonthIndex,
+                                )
+                              }
+                              title={`Click to view Amisha Income for ${monthName} in Amisha Data Table`}
+                              className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-2 flex flex-col justify-center border-l-6 border-l-purple-600 transition-all hover:shadow-md hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                            >
                               <div className="flex justify-between items-center">
                                 <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 block truncate">
                                   Amisha Income ({monthName})
@@ -1438,7 +1534,16 @@ const DashboardTab = () => {
                               </span>
                             </div>
 
-                            <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-2 flex flex-col justify-center border-l-6 border-l-fuchsia-600 transition-all hover:shadow-md">
+                            <div
+                              onClick={() =>
+                                handleNavigateToAmishaDataTable(
+                                  "Repay",
+                                  selectedMonthIndex,
+                                )
+                              }
+                              title={`Click to view Amisha Repay for ${monthName} in Amisha Data Table`}
+                              className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-2 flex flex-col justify-center border-l-6 border-l-fuchsia-600 transition-all hover:shadow-md hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                            >
                               <div className="flex justify-between items-center">
                                 <span className="text-[11px] font-bold uppercase tracking-wider text-fuchsia-700 block truncate">
                                   Amisha Repay ({monthName})
@@ -1451,6 +1556,32 @@ const DashboardTab = () => {
                                 {formatINRCurrency(
                                   getMonthAmishaCalculations(selectedMonthIndex)
                                     .repay,
+                                )}
+                              </span>
+                            </div>
+
+                            <div
+                              onClick={() =>
+                                handleNavigateToAmishaDataTable(
+                                  "Gift Cost",
+                                  selectedMonthIndex,
+                                )
+                              }
+                              title={`Click to view Amisha Gift Cost for ${monthName} in Amisha Data Table`}
+                              className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-2 flex flex-col justify-center border-l-6 border-l-pink-500 transition-all hover:shadow-md cursor-pointer"
+                            >
+                              <div className="flex justify-between items-center">
+                                <span className="text-[11px] font-bold uppercase tracking-wider text-pink-700 block truncate">
+                                  Amisha Gift Cost ({monthName})
+                                </span>
+                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-pink-50 text-pink-700 border border-pink-100">
+                                  Amisha
+                                </span>
+                              </div>
+                              <span className="text-lg sm:text-xl xl:text-2xl font-black tracking-tight mt-0.5 block text-pink-600">
+                                {formatINRCurrency(
+                                  getMonthAmishaCalculations(selectedMonthIndex)
+                                    .giftCost,
                                 )}
                               </span>
                             </div>

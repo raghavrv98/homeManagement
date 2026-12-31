@@ -33,15 +33,12 @@ import CredLoanRepay from "./components/Forms/CredLoanRepay/CredLoanRepay";
 import AmishaDashboardTab from "./components/AmishaDashboard/AmishaDashboardTab";
 import AmishaDataTables from "./components/AmishaDataTables/AmishaDataTables";
 import AmishaMoney from "./components/AmishaMoney/AmishaMoney";
-import AmishaExpense from "./components/AmishaForms/AmishaExpense/AmishaExpense";
-import AmishaInvestment from "./components/AmishaForms/Investment/AmishaInvestment";
 import AmishaIncome from "./components/AmishaForms/AmishaIncome/AmishaIncome";
 import AmishaRepay from "./components/AmishaForms/AmishaRepay/AmishaRepay";
 import AmishaGiftCost from "./components/AmishaForms/AmishaGiftCost/AmishaGiftCost";
 import MumbaiMisc from "./components/Forms/MumbaiMisc/MumbaiMisc";
 import FaridabadMisc from "./components/Forms/FaridabadMisc/FaridabadMisc";
 import ErrorPage from "./components/ErrorPages/errorPage";
-import AmishaMonthlyExpense from "./components/AmishaForms/AmishaMonthlyExpense/AmishaMonthlyExpense";
 
 const AllRoutes = () => {
   return (
@@ -316,33 +313,6 @@ const AllRoutes = () => {
         element={
           <ProtectedRoute>
             <AmishaIncome />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/home/amishaMoney/amishaInvestment"
-        element={
-          <ProtectedRoute>
-            <AmishaInvestment />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/home/amishaMoney/amishaMonthlyExpense"
-        element={
-          <ProtectedRoute>
-            <AmishaMonthlyExpense />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/home/amishaMoney/amishaExpenses"
-        element={
-          <ProtectedRoute>
-            <AmishaExpense />
           </ProtectedRoute>
         }
       />

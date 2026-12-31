@@ -13,10 +13,8 @@ import {
 import Header from "../Header/Header.jsx";
 import { API_URL } from "../../constant.js";
 import PageLoader from "../PageLoader.jsx";
-import dayjs from "dayjs";
 
 const AmishaDashboardTab = () => {
-  const currentYear = new Date().getFullYear();
   const years = ["All", "2025", "2026"];
 
   // Monthly labels shown in cards
@@ -28,8 +26,6 @@ const AmishaDashboardTab = () => {
   ];
 
   const [selectedYear, setSelectedYear] = useState("All");
-  const handleYearChange = (event) => setSelectedYear(event.target.value);
-  const [incomeEntries, setIncomeEntries] = useState([]);
 
   const [apiData, setApiData] = useState([]);
   const [summaryData, setSummaryData] = useState([]);
@@ -46,45 +42,6 @@ const AmishaDashboardTab = () => {
     });
   };
 
-  const calculateInterest = (amount, timestamp) => {
-    if (!amount || !timestamp) return 0;
-
-    const entryDate = dayjs(timestamp);
-
-    // 🔹 Interest should be calculated only till end of selected year
-    const endOfYear = selectedYear === "All" ? dayjs() : dayjs(`${selectedYear}-12-31`);
-
-    // If entry is after selected year, ignore
-    if (selectedYear !== "All" && entryDate.year() !== Number(selectedYear)) return 0;
-
-    const monthsPassed = endOfYear.diff(entryDate, "month");
-
-    if (monthsPassed <= 0) return 0;
-
-    return Math.round((amount * monthsPassed * 1) / 100);
-  };
-  const calculateInterestFromIncome = (incomeEntries = []) => {
-    let totalInterest = 0;
-
-    const interestList = incomeEntries.map((entry) => {
-      const amount = Number(entry.cost) || 0;
-      const timestamp = entry.timestamp;
-
-      const interest = calculateInterest(amount, timestamp);
-
-      totalInterest += interest;
-
-      return {
-        description: entry?.description || "No description",
-        amount,
-        monthsPassed: dayjs().diff(dayjs(timestamp), "month"),
-        interest,
-      };
-    });
-
-    return { totalInterest, interestList };
-  };
-
   const fetchData = async () => {
     try {
       const response = await fetch(`${API_URL}/users/raghav`);
@@ -93,15 +50,12 @@ const AmishaDashboardTab = () => {
       if (!response.ok) throw new Error(result.msg || "Failed to fetch data");
 
       const money = result.data[0]?.money || {};
-      setIncomeEntries(money?.amishaIncome || []);
+
       const monthMap = {}; // Temporarily hold unsorted monthly data
 
       // Define categories to calculate
       const categoriesConfig = {
         Income: { key: "amishaIncome", field: "cost" },
-        Investment: { key: "amishaInvestment", field: "cost" },
-        MonthlyExpense: { key: "amishaMonthlyExpense", field: "cost" },
-        Expenses: { key: "amishaExpenses", field: "cost" },
         Repay: { key: "amishaRepay", field: "cost" },
         GiftCost: { key: "amishaGiftCost", field: "cost" },
       };
@@ -121,9 +75,6 @@ const AmishaDashboardTab = () => {
           if (!monthMap[monthIndex]) {
             monthMap[monthIndex] = {
               Income: 0,
-              Investment: 0,
-              MonthlyExpense: 0,
-              Expenses: 0,
               Repay: 0,
               GiftCost: 0,
               month: monthName,
@@ -140,9 +91,6 @@ const AmishaDashboardTab = () => {
         const entry = monthMap[i] || {
           month: new Date(2000, i).toLocaleString("default", { month: "long" }),
           Income: 0,
-          Investment: 0,
-          MonthlyExpense: 0,
-          Expenses: 0,
           Repay: 0,
           GiftCost: 0,
         };
@@ -161,48 +109,18 @@ const AmishaDashboardTab = () => {
   // Calculate totals
   const getSummaryData = (data) => {
     const totalIncome = data.reduce((sum, m) => sum + (m?.Income || 0), 0);
-    const totalInvestment = data.reduce(
-      (sum, m) => sum + (m?.Investment || 0),
-      0
-    );
-    const totalExpenses = data.reduce((sum, m) => sum + (m?.Expenses || 0), 0);
-    const totalMonthlyExpenses = data.reduce(
-      (sum, m) => sum + (m?.MonthlyExpense || 0),
-      0
-    );
     const totalRepay = data.reduce((sum, m) => sum + (m?.Repay || 0), 0);
     const totalGiftCost = data.reduce((sum, m) => sum + (m?.GiftCost || 0), 0);
-
-    // const totalCash = totalIncome - (totalInvestment + totalExpenses);
-    // const totalBalanceLeft = totalIncome - totalRepay;
-
-    // 🔹 Filter Amisha income by selected year
-    // const yearlyIncomeEntries = incomeEntries?.filter(
-    //   (entry) => selectedYear === "All" || dayjs(entry.timestamp).year() === Number(selectedYear)
-    // );
-
-    // const totalInterestTillNow =
-    //   calculateInterestFromIncome(yearlyIncomeEntries);
-
-    // const giftMoney = 185000;
-    // const profitOnInvestment = 216801;
-    // const totalInterestTillNowFinal = 21523;
 
     return [
       {
         label: "Total Loss (extra pay without income)",
-        // value:
-        //   totalBalanceLeft +
-        //   totalInterestTillNowFinal +
-        //   giftMoney +
-        //   profitOnInvestment,
         value: totalRepay - totalIncome,
         color: "#F06292",
       },
       { label: "Total Repay", value: totalRepay, color: "#8E24AA" },
       { label: "Total Income", value: totalIncome, color: "#1E88E5" },
       { label: "Total Gift Cost", value: totalGiftCost, color: "#F06292" },
-      // { label: "Total Cash", value: totalCash, color: "#43A047" },
     ];
   };
 
@@ -218,9 +136,6 @@ const AmishaDashboardTab = () => {
 
   const getMonthlyValueHandler = (month, label) => {
     const Income = month?.Income || 0;
-    const Investment = month?.Investment || 0;
-    const MonthlyExpense = month?.MonthlyExpense || 0;
-    const Expenses = month?.Expenses || 0;
     const Repay = month?.Repay || 0;
     const GiftCost = month?.GiftCost || 0;
 
@@ -232,9 +147,7 @@ const AmishaDashboardTab = () => {
       case "Total Gift Cost":
         return formatINRCurrency(GiftCost);
       case "Total Cash":
-        return formatINRCurrency(
-          Income - (Expenses + Investment + Repay + GiftCost)
-        );
+        return formatINRCurrency(Income - (Repay + GiftCost));
       default:
         return null;
     }
@@ -267,7 +180,9 @@ const AmishaDashboardTab = () => {
                 </div>
                 <p className="text-xs text-slate-500 mb-3.5 leading-relaxed">
                   Summary of repayments, gifts, and personal income records for{" "}
-                  <strong className="text-slate-700">year {selectedYear}</strong>
+                  <strong className="text-slate-700">
+                    year {selectedYear}
+                  </strong>
                 </p>
 
                 {/* Year Pill Selector */}
@@ -320,7 +235,8 @@ const AmishaDashboardTab = () => {
                     Monthly Breakdown
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Monthly log of personal income, expenses, and repayment activities
+                    Monthly log of personal income, expenses, and repayment
+                    activities
                   </p>
                 </div>
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/60">

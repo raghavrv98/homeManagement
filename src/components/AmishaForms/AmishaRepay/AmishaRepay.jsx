@@ -7,7 +7,7 @@ const getCurrentDateTimeLocal = () => {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
-    now.getDate()
+    now.getDate(),
   )}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
 };
 
@@ -96,7 +96,10 @@ const AmishaRepay = () => {
     <>
       <Header backLink="/home/amishaMoney" title="Amisha Repay Entry" />
       <div className="flex justify-center items-center min-h-[calc(100vh-80px)] p-4 sm:p-6">
-        <form className="p-6 sm:p-8 bg-white rounded-3xl flex flex-col w-[420px] max-w-full justify-center items-center h-fit shadow-xl border border-slate-200/80 gap-3" onSubmit={handleSubmit}>
+        <form
+          className="p-6 sm:p-8 bg-white rounded-3xl flex flex-col w-[420px] max-w-full justify-center items-center h-fit shadow-xl border border-slate-200/80 gap-3"
+          onSubmit={handleSubmit}
+        >
           <Typography variant="h5" align="center" gutterBottom>
             Add Amisha Repay Entry
           </Typography>

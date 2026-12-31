@@ -1,13 +1,7 @@
 import React from "react";
 import Header from "../Header/Header.jsx";
 import { Link } from "react-router-dom";
-import {
-  AttachMoney,
-  TrendingUp,
-  Wallet,
-  Redeem,
-  Replay,
-} from "@mui/icons-material";
+import { AttachMoney, Redeem, Replay } from "@mui/icons-material";
 
 const categories = [
   {
@@ -15,24 +9,6 @@ const categories = [
     path: "amishaIncome",
     icon: <AttachMoney sx={{ fontSize: 28 }} />,
     color: "#81C784",
-  },
-  {
-    label: "Investment",
-    path: "amishaInvestment",
-    icon: <TrendingUp sx={{ fontSize: 28 }} />,
-    color: "#64B5F6",
-  },
-  {
-    label: "Monthly Expense",
-    path: "amishaMonthlyExpense",
-    icon: <Wallet sx={{ fontSize: 28 }} />,
-    color: "#FFD54F",
-  },
-  {
-    label: "Expenses",
-    path: "amishaExpenses",
-    icon: <Wallet sx={{ fontSize: 28 }} />,
-    color: "#BA68C8",
   },
   {
     label: "Repay",

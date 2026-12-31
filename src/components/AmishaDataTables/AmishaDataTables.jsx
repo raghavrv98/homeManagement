@@ -22,7 +22,6 @@ import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
 dayjs.extend(isSameOrAfter);
 dayjs.extend(isSameOrBefore);
 
-// ✅ Added Repay & Gift Cost
 const tabLabels = ["Income", "Repay", "Gift Cost"];
 
 const AmishaDataTables = () => {
@@ -53,9 +52,6 @@ const AmishaDataTables = () => {
   const currentTab = tabLabels[selectedTab]; // Active tab
   const saveData = useRef({ ...editedData });
 
-  /**
-   * ✅ Fetch all 5 categories: income, investment, expenses, repay, giftCost
-   */
   const fetchData = async () => {
     try {
       const response = await fetch(`${API_URL}/users/raghav`);
@@ -64,9 +60,6 @@ const AmishaDataTables = () => {
       if (response.ok) {
         setApiData({
           Income: result.data[0]?.money?.amishaIncome,
-          Investment: result.data[0]?.money?.amishaInvestment,
-          "Monthly Expense": result.data[0]?.money?.amishaMonthlyExpense,
-          Expenses: result.data[0]?.money?.amishaExpenses,
           Repay: result.data[0]?.money?.amishaRepay,
           "Gift Cost": result.data[0]?.money?.amishaGiftCost,
         });
@@ -188,6 +181,13 @@ const AmishaDataTables = () => {
   /**
    * ✅ Calculate totals row
    */
+  const formatINR = (value) =>
+    Number(value).toLocaleString("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    });
+
   const totals = useMemo(() => {
     const total = {};
     if (data.length === 0) return total;
@@ -337,10 +337,10 @@ const AmishaDataTables = () => {
         </LocalizationProvider>
 
         {/* ✅ Table */}
-        <div className="overflow-x-auto max-h-[75vh] w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="overflow-x-hidden overflow-y-auto max-h-[75vh] w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs">
           <table
             {...getTableProps()}
-            className="w-full border-collapse text-left text-sm text-slate-700"
+            className="w-full border-collapse text-left text-sm text-slate-700 table-fixed"
           >
             <thead>
               {/* ✅ Totals row */}
@@ -348,12 +348,12 @@ const AmishaDataTables = () => {
                 {columns.map((column) => (
                   <th
                     key={column.id}
-                    className="border-b border-emerald-200 px-4 py-3 bg-emerald-50 text-emerald-900 font-bold sticky top-0 z-10 text-xs uppercase tracking-wider"
+                    className="border-b border-emerald-200 px-4 py-3 bg-emerald-50 text-emerald-900 font-bold sticky top-0 z-10 text-xs uppercase tracking-wider whitespace-normal break-words"
                   >
                     {column.id === "index"
                       ? "Total"
                       : typeof totals[column.id] === "number"
-                        ? totals[column.id]
+                        ? formatINR(totals[column.id])
                         : ""}
                   </th>
                 ))}
@@ -365,7 +365,7 @@ const AmishaDataTables = () => {
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       key={column.id}
-                      className="border-b border-slate-200 px-4 py-3 bg-slate-100 text-slate-700 font-semibold cursor-pointer hover:bg-slate-200/80 transition-colors select-none text-xs tracking-wider"
+                      className="border-b border-slate-200 px-4 py-3 bg-slate-100 text-slate-700 font-semibold cursor-pointer hover:bg-slate-200/80 transition-colors select-none text-xs tracking-wider whitespace-normal break-words"
                     >
                       {column.render("Header")}
                       {column.isSorted
@@ -410,7 +410,7 @@ const AmishaDataTables = () => {
                         <td
                           {...cell.getCellProps()}
                           key={cell.column.id}
-                          className="px-4 py-2.5 border-r border-slate-100 last:border-r-0 whitespace-nowrap text-xs text-slate-700"
+                          className="px-4 py-2.5 border-r border-slate-100 last:border-r-0 whitespace-normal break-words text-xs text-slate-700 max-w-[180px] align-top"
                         >
                           {cell.render("Cell")}
                         </td>

@@ -63,7 +63,7 @@ const getTargetCategoryIndex = (catName) => {
 
   // Exact or normalized match in tabLabels
   const exactIndex = tabLabels.findIndex(
-    (t) => normalizeCategory(t) === target
+    (t) => normalizeCategory(t) === target,
   );
   if (exactIndex !== -1) return exactIndex;
 
@@ -95,7 +95,7 @@ const DataTables = () => {
   const initialTabIndex = getTargetCategoryIndex(initialCategory);
 
   const [selectedTab, setSelectedTab] = useState(
-    initialTabIndex !== -1 ? initialTabIndex : 0
+    initialTabIndex !== -1 ? initialTabIndex : 0,
   );
 
   const getInitialDate = (key, fallback) => {
@@ -107,10 +107,10 @@ const DataTables = () => {
   };
 
   const [startDate, setStartDate] = useState(() =>
-    getInitialDate("startDate", dayjs())
+    getInitialDate("startDate", dayjs()),
   );
   const [endDate, setEndDate] = useState(() =>
-    getInitialDate("endDate", dayjs())
+    getInitialDate("endDate", dayjs()),
   );
 
   useEffect(() => {
@@ -136,6 +136,7 @@ const DataTables = () => {
   const [loading, setLoading] = useState(true);
   const [editingRowIndex, setEditingRowIndex] = useState(null);
   const [editedData, setEditedData] = useState({});
+  const [investmentTypeFilter, setInvestmentTypeFilter] = useState("All");
   const currentTab = tabLabels[selectedTab];
 
   const saveData = useRef({ ...editedData });
@@ -209,6 +210,12 @@ const DataTables = () => {
       }));
     }
 
+    if (currentTab === "investment" && investmentTypeFilter !== "All") {
+      processed = processed.filter(
+        (item) => item.type === investmentTypeFilter,
+      );
+    }
+
     if (!startDate && !endDate) return processed;
 
     return processed.filter((item) => {
@@ -224,7 +231,7 @@ const DataTables = () => {
 
       return isAfterStart && isBeforeEnd;
     });
-  }, [apiData, currentTab, startDate, endDate]);
+  }, [apiData, currentTab, startDate, endDate, investmentTypeFilter]);
 
   const handleEdit = (i) => {
     setEditingRowIndex(i);
@@ -281,7 +288,7 @@ const DataTables = () => {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(saveData?.current),
-        }
+        },
       );
       const result = await response.json();
       if (!response.ok) throw new Error(result.msg);
@@ -303,7 +310,7 @@ const DataTables = () => {
       const category = getCategoryKeyFromLabel(currentTab);
       const response = await fetch(
         `${API_URL}/user/raghav/${category}/${entryId}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
       );
       const result = await response.json();
       if (!response.ok) throw new Error(result.msg);
@@ -337,6 +344,13 @@ const DataTables = () => {
     return `${day} ${month} ${year}`;
   };
 
+  const formatINR = (value) =>
+    Number(value).toLocaleString("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    });
+
   const totals = useMemo(() => {
     const total = {};
     if (data.length === 0) return total;
@@ -355,8 +369,23 @@ const DataTables = () => {
         return typeof val === "number" ? sum + val : "";
       }, 0);
     });
+
+    // Compute totals for the two investment computed columns
+    if (currentTab === "investment") {
+      total["invested"] = data.reduce((sum, row) => {
+        const cost = Number(row.cost) || 0;
+        const isWithdraw = row.transactionType === "Withdraw" || cost < 0;
+        return sum + (isWithdraw ? 0 : cost);
+      }, 0);
+      total["withdrawn"] = data.reduce((sum, row) => {
+        const cost = Number(row.cost) || 0;
+        const isWithdraw = row.transactionType === "Withdraw" || cost < 0;
+        return sum + (isWithdraw ? Math.abs(cost) : 0);
+      }, 0);
+    }
+
     return total;
-  }, [data]);
+  }, [data, currentTab]);
 
   const columns = useMemo(() => {
     if (!data.length) return [];
@@ -382,7 +411,7 @@ const DataTables = () => {
         maturityAmount: "Maturity Amount",
         timestamp: "Date & Time",
       };
-      return headerMap[key] || (key.charAt(0).toUpperCase() + key.slice(1));
+      return headerMap[key] || key.charAt(0).toUpperCase() + key.slice(1);
     };
 
     const calculateYearsLeft = (maturityDate) => {
@@ -421,8 +450,23 @@ const DataTables = () => {
             formatDate(value)
           ) : key === "timestamp" ? (
             formatTimestamp(value)
+          ) : key === "cost" && currentTab === "investment" ? (
+            <span
+              className={
+                Number(value) < 0
+                  ? "text-rose-600 font-bold"
+                  : "text-emerald-700 font-bold"
+              }
+            >
+              {Number(value) < 0 ? "−" : ""}
+              {Math.abs(Number(value)).toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+                maximumFractionDigits: 0,
+              })}
+            </span>
           ) : (
-            value ?? "-"
+            (value ?? "-")
           ),
       });
 
@@ -435,6 +479,46 @@ const DataTables = () => {
         });
       }
     });
+
+    // 💡 Investment tab: add separate Invested / Withdrawn summary columns
+    // Negative cost OR transactionType="Withdraw" → Withdrawn column
+    // Positive cost (or no transactionType) → Invested column
+    if (currentTab === "investment") {
+      colList.push({
+        Header: "Invested ✅",
+        id: "invested",
+        accessor: (row) => {
+          const cost = Number(row.cost) || 0;
+          const isWithdraw = row.transactionType === "Withdraw" || cost < 0;
+          return isWithdraw ? 0 : cost;
+        },
+        Cell: ({ value }) =>
+          value > 0
+            ? value.toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+                maximumFractionDigits: 0,
+              })
+            : "-",
+      });
+      colList.push({
+        Header: "Withdrawn 🔴",
+        id: "withdrawn",
+        accessor: (row) => {
+          const cost = Number(row.cost) || 0;
+          const isWithdraw = row.transactionType === "Withdraw" || cost < 0;
+          return isWithdraw ? Math.abs(cost) : 0;
+        },
+        Cell: ({ value }) =>
+          value > 0
+            ? value.toLocaleString("en-IN", {
+                style: "currency",
+                currency: "INR",
+                maximumFractionDigits: 0,
+              })
+            : "-",
+      });
+    }
 
     colList.push({
       Header: "Actions",
@@ -482,7 +566,7 @@ const DataTables = () => {
           sortBy: [{ id: "timestamp", desc: true }],
         },
       },
-      useSortBy
+      useSortBy,
     );
 
   return (
@@ -502,7 +586,11 @@ const DataTables = () => {
           className="mb-4 bg-white rounded-2xl p-1 border border-slate-200/80 shadow-xs"
         >
           {tabLabels.map((label, idx) => (
-            <Tab key={idx} label={label} className="!text-xs !font-semibold !capitalize" />
+            <Tab
+              key={idx}
+              label={label}
+              className="!text-xs !font-semibold !capitalize"
+            />
           ))}
         </Tabs>
 
@@ -526,31 +614,67 @@ const DataTables = () => {
             />
             <button
               type="button"
-              onClick={() => [setStartDate(null), setEndDate(null)]}
+              onClick={() => [
+                setStartDate(null),
+                setEndDate(null),
+                setInvestmentTypeFilter("All"),
+              ]}
               className="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               Clear Filter
             </button>
+
+            {currentTab === "investment" && (
+              <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+                <span className="text-xs font-bold text-slate-500 mr-1">
+                  Type:
+                </span>
+                {["All", "RD", "Mutual Fund", "Stocks", "Faridabad"].map(
+                  (t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setInvestmentTypeFilter(t)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        investmentTypeFilter === t
+                          ? "bg-blue-600 text-white shadow-xs"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200/80"
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
           </div>
         </LocalizationProvider>
 
-        <div className="overflow-x-auto max-h-[70vh] w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs">
+        <div className="overflow-x-hidden overflow-y-auto max-h-[70vh] w-full bg-white rounded-2xl border border-slate-200/80 shadow-xs">
           <table
             {...getTableProps()}
-            className="w-full border-collapse text-left text-sm text-slate-700"
+            className="w-full border-collapse text-left text-sm text-slate-700 table-fixed"
           >
             <thead>
               <tr>
                 {columns.map((column) => (
                   <th
                     key={column.id}
-                    className="border-b border-emerald-200 px-4 py-3 bg-emerald-50 text-emerald-900 font-bold sticky top-0 z-10 text-xs uppercase tracking-wider"
+                    className="border-b border-emerald-200 px-4 py-3 bg-emerald-50 text-emerald-900 font-bold sticky top-0 z-10 text-xs uppercase tracking-wider whitespace-normal break-words"
                   >
                     {column.id === "index"
                       ? "Total"
-                      : typeof totals[column.id] === "number"
-                      ? totals[column.id]
-                      : ""}
+                      : column.id === "invested"
+                        ? totals["invested"] > 0
+                          ? formatINR(totals["invested"])
+                          : ""
+                        : column.id === "withdrawn"
+                          ? totals["withdrawn"] > 0
+                            ? formatINR(totals["withdrawn"])
+                            : ""
+                          : typeof totals[column.id] === "number"
+                            ? formatINR(totals[column.id])
+                            : ""}
                   </th>
                 ))}
               </tr>
@@ -560,7 +684,7 @@ const DataTables = () => {
                     <th
                       {...column.getHeaderProps(column.getSortByToggleProps())}
                       key={column.id}
-                      className="border-b border-slate-200 px-4 py-3 bg-slate-100 text-slate-700 font-semibold cursor-pointer hover:bg-slate-200/80 transition-colors select-none text-xs tracking-wider"
+                      className="border-b border-slate-200 px-4 py-3 bg-slate-100 text-slate-700 font-semibold cursor-pointer hover:bg-slate-200/80 transition-colors select-none text-xs tracking-wider whitespace-normal break-words"
                     >
                       {column.render("Header")}
                       {column.isSorted
@@ -576,13 +700,19 @@ const DataTables = () => {
             <tbody {...getTableBodyProps()}>
               {loading ? (
                 <tr>
-                  <td colSpan={columns.length} className="text-center py-16 text-slate-400 font-medium text-base">
+                  <td
+                    colSpan={columns.length}
+                    className="text-center py-16 text-slate-400 font-medium text-base"
+                  >
                     Loading...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={columns.length} className="text-center py-16 text-slate-400 font-medium text-base">
+                  <td
+                    colSpan={columns.length}
+                    className="text-center py-16 text-slate-400 font-medium text-base"
+                  >
                     No data
                   </td>
                 </tr>
@@ -590,12 +720,16 @@ const DataTables = () => {
                 rows.map((row) => {
                   prepareRow(row);
                   return (
-                    <tr {...row.getRowProps()} key={row.id} className="border-b border-slate-100 hover:bg-indigo-50/40 transition-colors even:bg-slate-50/50">
+                    <tr
+                      {...row.getRowProps()}
+                      key={row.id}
+                      className="border-b border-slate-100 hover:bg-indigo-50/40 transition-colors even:bg-slate-50/50"
+                    >
                       {row.cells.map((cell) => (
                         <td
                           {...cell.getCellProps()}
                           key={cell.column.id}
-                          className="px-4 py-2.5 border-r border-slate-100 last:border-r-0 whitespace-nowrap text-xs text-slate-700"
+                          className="px-4 py-2.5 border-r border-slate-100 last:border-r-0 whitespace-normal break-words text-xs text-slate-700 max-w-[180px] align-top"
                         >
                           {cell.render("Cell")}
                         </td>
